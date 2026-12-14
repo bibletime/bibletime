@@ -227,7 +227,7 @@ CSearchResultView::mimeData(QList<QTreeWidgetItem *> const & items) const {
         return nullptr;
     BTMimeData::ItemList bookmarks;
     for (auto const * const i : items)
-        bookmarks.append({m_module->name(), i->text(0), {}});
+        bookmarks.append(BookmarkItem(m_module->name(), i->text(0), {}));
     return new BTMimeData(std::move(bookmarks));
 }
 
