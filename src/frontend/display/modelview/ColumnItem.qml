@@ -56,9 +56,7 @@ Item {
     }
 
     function isBlank(text) {
-        var t = text;
-        t.trim();
-        return t.length === 0;
+        return text.trim().length === 0;
     }
 
     Rectangle {
