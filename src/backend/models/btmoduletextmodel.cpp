@@ -15,6 +15,7 @@
 
 #include <QRegularExpression>
 #include <QRegularExpressionMatch>
+#include <QStringView>
 #include "../../util/btassert.h"
 #include "../drivers/cswordmoduleinfo.h"
 #include "../drivers/cswordbiblemoduleinfo.h"
@@ -157,24 +158,69 @@ int rewriteLemmaOrMorphAsLink(QStringList & parts, int i, QString const & part)
     return 3;
 }
 
+qsizetype findClosingTag(QStringList const & parts, qsizetype const openIndex) {
+    auto const & openTag = parts.at(openIndex);
+    if (openTag.size() < 3
+        || !openTag.startsWith('<')
+        || openTag.endsWith(QStringLiteral("/>")))
+        return -1;
+
+    qsizetype nameEnd = 1;
+    while (nameEnd < openTag.size()
+           && !openTag.at(nameEnd).isSpace()
+           && openTag.at(nameEnd) != '>'
+           && openTag.at(nameEnd) != '/')
+        ++nameEnd;
+    auto const tagName = QStringView(openTag).mid(1, nameEnd - 1);
+    if (tagName.isEmpty())
+        return -1;
+
+    int depth = 1;
+    for (qsizetype j = openIndex + 1; j < parts.size(); ++j) {
+        auto const & p = parts.at(j);
+        if (!p.startsWith('<'))
+            continue;
+        if (p.startsWith(QStringLiteral("</"))) {
+            auto const rest = QStringView(p).mid(2);
+            if (rest.startsWith(tagName, Qt::CaseInsensitive)
+                && rest.size() > tagName.size()
+                && (rest.at(tagName.size()) == '>'
+                    || rest.at(tagName.size()).isSpace()))
+            {
+                if (--depth == 0)
+                    return j;
+            }
+        } else if (!p.endsWith(QStringLiteral("/>"))) {
+            auto const rest = QStringView(p).mid(1);
+            if (rest.startsWith(tagName, Qt::CaseInsensitive)
+                && rest.size() > tagName.size()
+                && (rest.at(tagName.size()) == '>'
+                    || rest.at(tagName.size()).isSpace()))
+            {
+                ++depth;
+            }
+        }
+    }
+    return -1;
+}
+
 int rewriteTag(QStringList & parts, int i, QString const & tag) {
-    if (i + 2 >= parts.count())
-        return 1;
-    parts[i] = "<" + tag + ">";
-    parts[i+2] ="</" + tag + ">";
-    return 3;
+    if (auto const closeIndex = findClosingTag(parts, i); closeIndex >= 0) {
+        parts[i] = "<" + tag + ">";
+        parts[closeIndex] = "</" + tag + ">";
+    }
+    return 1;
 }
 
 int rewriteTitle(QStringList & parts, int i, QString const & tag) {
-    if (i + 2 >= parts.count())
-        return 1;
-    parts[i] = "<div><big><" + tag + ">";
-    parts[i+2] ="</" + tag + "></big></div>";
-    return 3;
+    if (auto const closeIndex = findClosingTag(parts, i); closeIndex >= 0) {
+        parts[i] = "<div><big><" + tag + ">";
+        parts[closeIndex] = "</" + tag + "></big></div>";
+    }
+    return 1;
 }
 
 int rewriteClass(QStringList & parts, int i, QString const & part) {
-
     if (part.contains(QStringLiteral(R"HTML(class="footnote")HTML"))) {
         return rewriteFootnoteAsLink(parts, i, part);
     } else if (part.contains(QStringLiteral(R"HTML(class="bold")HTML"))) {
@@ -188,7 +234,7 @@ int rewriteClass(QStringList & parts, int i, QString const & part) {
     } else if (part.contains(QStringLiteral(R"HTML(class="booktitle")HTML"))) {
         return rewriteTitle(parts, i, "b");
     }
-    return 3;
+    return 0;
 }
 
 QString processText(const QString &text) {
@@ -206,10 +252,12 @@ QString processText(const QString &text) {
     for (int i = 0; i < parts.count();) {
         if (auto const & part = parts.at(i); part.startsWith('<')) { // is tag
             if (part.contains(QStringLiteral(R"HTML(class=)HTML"))) {
-                i += rewriteClass(parts, i, part);
-            } else if (part.contains(QStringLiteral(R"HTML(class="footnote")HTML"))) {
-                i += rewriteFootnoteAsLink(parts, i, part);
-            } else if (part.contains(QStringLiteral(R"HTML(href=")HTML"))) {
+                if (int const step = rewriteClass(parts, i, part)) {
+                    i += step;
+                    continue;
+                }
+            }
+            if (part.contains(QStringLiteral(R"HTML(href=")HTML"))) {
                 rewriteHref(parts, i, part);
                 ++i;
             } else if (part.contains(QStringLiteral(R"HTML(lemma=")HTML"))
