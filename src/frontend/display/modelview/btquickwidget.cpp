@@ -13,6 +13,7 @@
 #include "btquickwidget.h"
 #include "../../bibletime.h"
 
+#include <algorithm>
 #include <QCursor>
 #include <QGuiApplication>
 #include <QMimeData>
@@ -45,18 +46,19 @@ BtQuickWidget::BtQuickWidget(QWidget * const parent)
     m_scrollTimer.setSingleShot(false);
     connect(&m_scrollTimer, &QTimer::timeout, this,
             [this]{
-                int y = mapFromGlobal(QCursor::pos()).y();
-                if ((y >= 0) & (y-height() < 0))
+                int const y = mapFromGlobal(QCursor::pos()).y();
+                if ((y >= 0) && (y < height()))
                     return;
+                int dist;
                 if (y < 0) {
                     scroll(-8);
+                    dist = -y;
                 } else {
                     scroll(8);
+                    dist = y - height() + 1;
                 }
-                int y2 = y * y;
-                if (y2 > 100)
-                    y2 = 100;
-                m_scrollTimer.setInterval(500 / y2);
+                int const clampedDist = std::min(dist, 10);
+                m_scrollTimer.setInterval(500 / (clampedDist * clampedDist));
             });
 }
 

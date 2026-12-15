@@ -47,9 +47,11 @@ Item {
     }
 
     function linkAt(x, y) {
+        if (listView.columns <= 0)
+            return "";
         var textItem;
         var i;
-        for (i = listView.columns; i >= 0; --i) {
+        for (i = listView.columns - 1; i >= 0; --i) {
             textItem = getColumnItem(i);
             if (x > textItem.x)
                 break;
