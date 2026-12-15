@@ -116,8 +116,23 @@ int BtQmlInterface::getNumModules() const {
 
 double BtQmlInterface::getPixelsPerMM() const {
     constexpr static double const millimetersPerInch = 25.4;
-    return QGuiApplication::screens().first()->physicalDotsPerInchX()
-            / millimetersPerInch;
+    auto const * const s =
+            m_screen ? m_screen.data() : QGuiApplication::primaryScreen();
+    return (s ? s->logicalDotsPerInchX() : 96.0) / millimetersPerInch;
+}
+
+void BtQmlInterface::setScreen(QScreen * const screen) {
+    if (m_screen == screen)
+        return;
+    if (m_screenDpiConnection)
+        disconnect(m_screenDpiConnection);
+    m_screen = screen;
+    if (m_screen) {
+        m_screenDpiConnection =
+                connect(m_screen, &QScreen::logicalDotsPerInchChanged,
+                        this, &BtQmlInterface::pixelsPerMMChanged);
+    }
+    Q_EMIT pixelsPerMMChanged();
 }
 
 void BtQmlInterface::setSelection(int const column,
