@@ -35,6 +35,7 @@ BtQuickWidget::BtQuickWidget(QWidget * const parent)
         engine()->singletonInstance<BtQmlInterface *>(BtQmlInterface::typeId))
 {
     BT_ASSERT(m_qmlInterface);
+    m_qmlInterface->setScreen(screen());
 
     setAcceptDrops(true);
 
@@ -118,8 +119,13 @@ void BtQuickWidget::scroll(int const pixels) { callQml("scroll", pixels); }
 // Catch Leave event here insteaded of leaveEvent(e), because
 // QMdiSubwindow does not pass leaveEvent on down.
 bool BtQuickWidget::event(QEvent* e) {
-    if (e->type() == QEvent::Leave)
+    if (e->type() == QEvent::Leave) {
         m_qmlInterface->cancelMagTimer();
+    } else if (e->type() == QEvent::ScreenChangeInternal
+               || e->type() == QEvent::Show)
+    {
+        m_qmlInterface->setScreen(screen());
+    }
     return QQuickWidget::event(e);
 }
 

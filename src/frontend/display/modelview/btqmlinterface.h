@@ -15,8 +15,11 @@
 #include <optional>
 #include <QFont>
 #include <QList>
+#include <QMetaObject>
 #include <QObject>
+#include <QPointer>
 #include <QQmlEngine>
+#include <QScreen>
 #include <QString>
 #include "../../../backend/models/btmoduletextmodel.h"
 
@@ -147,6 +150,7 @@ public:
     void setContextMenuColumn(int index);
     void setHighlightWords(const QString& words, bool caseSensitivy);
     void setModules(const QStringList &modules);
+    void setScreen(QScreen * screen);
     void settingsChanged();
 
 Q_SIGNALS:
@@ -198,4 +202,6 @@ private: // Fields:
     QString m_activeLink;
     std::optional<FindState> m_findState;
     std::optional<Selection> m_selection;
+    QPointer<QScreen> m_screen;
+    QMetaObject::Connection m_screenDpiConnection;
 };
