@@ -222,7 +222,7 @@ QString CTextRendering::renderKeyRange(
             /// \todo Notify the user about this failure.
             break;
         }
-    } while (curKey < upperBound);
+    } while (curKey <= upperBound);
     return renderKeyTree(tree);
 }
 
