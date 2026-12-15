@@ -21,6 +21,7 @@
 #include <QObject>
 #include <QStringList>
 #include <QTextStream>
+#include <utility>
 #include "../../util/btassert.h"
 #include "../../util/directory.h"
 #include "../config/btconfig.h"
@@ -184,13 +185,9 @@ QString CDisplayTemplateMgr::fillTemplate(const QString & name,
             if (fp.first) {
                 const QFont & f = fp.second;
 
-                /* QFont::weight() returns an int in the range [0, 99] but CSS
-                   requires a real number in the range [1, 1000]. No extra
-                   checks are needed for floating point precision in the result
-                   range. */
-                using U = std::underlying_type_t<decltype(f.weight())>;
-                auto const fontWeight =
-                        1.0 + (static_cast<U>(f.weight()) * 999.0) / 99.0;
+                /* In Qt 6, QFont::weight() already uses the OpenType/CSS
+                   weight scale [1, 1000]. */
+                auto const fontWeight = std::to_underlying(f.weight());
 
                 auto const fontStyleString =
                         [&f]() {
